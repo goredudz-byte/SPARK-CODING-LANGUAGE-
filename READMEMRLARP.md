@@ -423,3 +423,6 @@ If you find a compiler bug, include the Sparks source that reproduces it, the co
 ---
 
 Have fun coding sum bs with it ❤️❤️❤️❤️
+## SparkIDE
+
+[Install SparkIDE with SPC](SPARKIDE.md) or [build SGCC separately](https://github.com/goredudz-byte/sgcc).

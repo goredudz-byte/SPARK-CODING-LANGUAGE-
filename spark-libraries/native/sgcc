@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+set -euo pipefail
+root=$(dirname "$(readlink -f "$0")")
+die(){ echo "sgcc: $*" >&2; exit 2; }
+driver=("$root/sgcc-gcc")
+if [[ ! -x $root/sgcc-gcc ]]; then driver=(gcc); fi
+driver+=("-specs=$root/sparks.specs")
+src= out= mode=exe run=0 display=window rt=rt opt=-Os flags=() tiny=0
+if (($#==0)); then set -- --help; fi
+while (($#));do
+ case "$1" in
+ -h|--help) echo 'sgcc [run|check|-S|-c|--ir] file.sp [-O0..3|-Os|-Oz] [--tiny] [--audit] [--headless] [-v] [-o FILE]'; exit;;
+ --version) echo "SGCC 0.12.1  driver ${driver[*]}"; exit;;
+ --headless) display=headless;;
+ --tiny) tiny=1;;
+ --gfx) :;;
+ --audit) rt=audit;;
+ -v) flags+=(-v);;
+ -O[0123sz]) opt=$1;;
+ run|-r|--run) run=1;;
+ check) mode=check;;
+ -c) mode=o;;
+ -S) mode=s;;
+ --ir) mode=ir;;
+ -o) shift; out=${1:?missing destination};;
+ *.sp) [[ -z $src ]] || die 'one input required'; src=$1;;
+ *) die "unknown argument $1";;
+ esac
+ shift
+done
+[[ -f $src ]] || die 'expected a Sparks file'
+[[ $mode == exe || $run == 0 ]] || die 'run requires executable output'
+[[ $tiny == 0 || $mode == exe ]] || die '--tiny requires executable output'
+default=${src%.sp}
+if [[ $mode != exe ]]; then default+=.$mode; fi
+out=${out:-$default}
+[[ $out != *.sp && ! $src -ef $out && ! -d $out && ! -L $out ]] || die 'unsafe output path'
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+kind=-c
+case $mode in
+ s) kind=-S;;
+ ir) flags+=("-fdump-tree-optimized=$tmp/tree");;
+esac
+"${driver[@]}" "-B$root/" "$opt" "${flags[@]}" "$kind" "$(realpath -- "$src")" -o "$tmp/unit.o"
+case $mode in
+ check) exit 0;;
+ ir) mv -- "$tmp/tree" "$out";;
+ exe)
+ nm -u "$tmp/unit.o" > "$tmp/imports"
+ if grep -q ' U sp_g_' "$tmp/imports"; then
+    (( tiny == 0 )) || die "--tiny supports static console programs only"
+    libs=(-lm -fopenmp)
+    if [[ $display == window ]]; then libs+=(-lX11); fi
+    host=hosted
+    if [[ $rt == audit ]]; then host=hosted-audit; fi
+    gcc -no-pie -s -Wl,--gc-sections,--build-id=none "$root/$host.o" "$tmp/unit.o" "$root/$display.o" "${libs[@]}" -o "$tmp/program"
+ else
+ link=()
+ if ((tiny)); then
+    help=$(LC_ALL=C ld --help)
+    [[ $help == *nosectionheader* ]] || die '--tiny requires GNU ld with -z nosectionheader'
+    link=(-z nosectionheader)
+ fi
+ ld "${link[@]}" -m elf_x86_64 -static -s --gc-sections -z noexecstack --build-id=none -T "$root/tiny.ld" "$root/$rt.o" "$tmp/unit.o" -o "$tmp/program"
+ fi
+ mv -- "$tmp/program" "$out";;
+ *) mv -- "$tmp/unit.o" "$out";;
+esac
+if ((run)); then "$(realpath -- "$out")"; fi

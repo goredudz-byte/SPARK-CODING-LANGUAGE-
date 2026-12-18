@@ -1,0 +1,3 @@
+.sp:
+sparks1 %i %{O*} %{g*} %{fdump-tree-*} %{S:%{o*}%{!o*:-o %b.s}} %{!S:%{c:--object %{o*}%{!o*:-o %b.o}} %{!c:%(invoke_as)}}
+

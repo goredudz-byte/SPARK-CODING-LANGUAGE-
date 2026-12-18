@@ -1,0 +1,6 @@
+*.o
+*.ppm
+/.work/
+/spc
+/sparks1
+/sgcc-gcc
