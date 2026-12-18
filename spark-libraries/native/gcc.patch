@@ -1,0 +1,13 @@
+--- a/gcc/gcc.cc
++++ b/gcc/gcc.cc
+@@ -1444,6 +1444,10 @@
+   {".d", "#D", 0, 1, 0}, {".dd", "#D", 0, 1, 0}, {".di", "#D", 0, 1, 0},
+   {".mod", "#Modula-2", 0, 0, 0}, {".m2i", "#Modula-2", 0, 0, 0},
+   /* Next come the entries for C.  */
++  /* SGCC: Sparks parses .sp directly, then the GCC assembler pipeline.  */
++  {".sp", "@sparks", 0, 0, 0},
++  {"@sparks",
++   "sparks1 %i %{O*} %{g*} %{fdump-tree-*} %{S:%{o*}%{!o*:-o %b.s}} %{!S:%{c:--object %{o*}%{!o*:-o %b.o}} %{!c:%(invoke_as)}}", 0, 0, 0},
+   {".c", "@c", 0, 0, 1},
+   {"@c",
+    /* cc1 has an integrated ISO C preprocessor.  We should invoke the

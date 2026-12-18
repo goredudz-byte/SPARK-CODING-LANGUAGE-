@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+base=$(dirname "$(readlink -f "$0")")
+if [ "${1:-}" = "--version" ]; then
+    echo "SparkIDE 0.2"
+    native="$base/native"
+    [ -x "$native/spc" ] || native="$base/../native"
+    exec "$native/spc" --version
+fi
+exec python3 "$base/studio.py" "$@"
