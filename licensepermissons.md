@@ -35,4 +35,4 @@ Sparks is developed as a nonprofit, free and open-source project.
 
 The freedom of the compiler should never restrict the freedom of the programmer.
 
-**Your code. Your program. Your license.**
+**small as c easy as python lowlevel as zig**
